@@ -121,4 +121,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/sale-returns', [SaleReturnController::class, 'store'])->middleware('permission:sales.create');
     Route::get('/sale-returns/{id}', [SaleReturnController::class, 'show'])->whereNumber('id')->middleware('permission:sales.view');
     Route::post('/sale-returns/{id}/confirm-refund', [SaleReturnController::class, 'confirmRefund'])->whereNumber('id')->middleware('permission:sales.process-returns');
+    Route::post('/sale-returns/{returnId}/items/{itemId}/approve-restock',
+    [SaleReturnController::class, 'approveRestock'])->middleware('permission:sales.approve-return-restock');
+    Route::post('/sale-returns/{returnId}/items/{itemId}/reject-restock',
+    [SaleReturnController::class, 'rejectRestock'])->middleware('permission:sales.approve-return-restock');
 });

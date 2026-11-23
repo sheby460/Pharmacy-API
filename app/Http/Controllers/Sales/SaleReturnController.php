@@ -71,19 +71,65 @@ class SaleReturnController extends Controller
     }
 
     public function confirmRefund(
-    ConfirmSaleReturnRefundRequest $request,
-    int $id,
-): JsonResponse {
-    $saleReturn = $this->returnService->confirmRefund(
-        saleReturnId: $id,
-        user: $request->user(),
-        notes: $request->validated('notes'),
-    );
+        ConfirmSaleReturnRefundRequest $request,
+        int $id,
+    ): JsonResponse {
+        $saleReturn = $this->returnService->confirmRefund(
+            saleReturnId: $id,
+            user: $request->user(),
+            notes: $request->validated('notes'),
+        );
 
-    return response()->json([
-        'success' => true,
-        'message' => 'Refund confirmation recorded successfully.',
-        'data' => new SaleReturnResource($saleReturn),
-    ]);
-}
+        return response()->json([
+            'success' => true,
+            'message' => 'Refund confirmation recorded successfully.',
+            'data' => new SaleReturnResource($saleReturn),
+        ]);
+    }
+
+    public function approveRestock(
+        Request $request,
+        int $returnId,
+        int $itemId,
+    ): JsonResponse {
+        $validated = $request->validate([
+            'notes' => ['nullable', 'string', 'max:2000'],
+        ]);
+
+        $item = $this->returnService->approveRestock(
+            saleReturnId: $returnId,
+            itemId: $itemId,
+            user: $request->user(),
+            notes: $validated['notes'] ?? null,
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Returned item approved and added to sellable stock.',
+            'data' => $item,
+        ]);
+    }
+
+    public function rejectRestock(
+        Request $request,
+        int $returnId,
+        int $itemId,
+    ): JsonResponse {
+        $validated = $request->validate([
+            'notes' => ['required', 'string', 'min:3', 'max:2000'],
+        ]);
+
+        $item = $this->returnService->rejectRestock(
+            saleReturnId: $returnId,
+            itemId: $itemId,
+            user: $request->user(),
+            notes: $validated['notes'],
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Returned item rejected and kept out of sellable stock.',
+            'data' => $item,
+        ]);
+    }
 }

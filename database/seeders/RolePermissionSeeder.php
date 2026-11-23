@@ -99,6 +99,7 @@ class RolePermissionSeeder extends Seeder
             'sales.refund',
             'sales.print-receipt',
             'sales.process-returns',
+            'sales.approve-return-restock',
 
             // Reports
             'reports.view',
@@ -224,6 +225,8 @@ class RolePermissionSeeder extends Seeder
             'sales.create',
             'sales.cancel',
             'sales.print-receipt',
+            'sales.process-returns',
+            'sales.approve-return-restock',
 
             'reports.view',
             'reports.view-sales',
@@ -269,6 +272,7 @@ class RolePermissionSeeder extends Seeder
             'sales.view',
             'sales.create',
             'sales.print-receipt',
+            'sales.approve-return-restock',
 
             'reports.view',
             'reports.view-inventory',

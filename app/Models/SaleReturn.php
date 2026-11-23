@@ -12,6 +12,7 @@ class SaleReturn extends Model
         'return_number',
         'sale_id',
         'processed_by',
+        'refunded_by',
         'status',
         'refund_method',
         'refund_status',
@@ -36,17 +37,18 @@ class SaleReturn extends Model
         return $this->belongsTo(User::class, 'processed_by');
     }
 
+    public function refundedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'refunded_by');
+    }
+
     public function items(): HasMany
     {
-        return $this->hasMany(SaleReturnItem::class);
+        return $this->hasMany(SaleReturnItem::class, 'sale_return_id');
     }
 
     public function isRefunded(): bool
     {
         return $this->refund_status === 'REFUNDED';
-    }
-    public function returnItems(): HasMany
-    {
-        return $this->hasMany(SaleReturnItem::class, 'sale_item_id');
     }
 }
