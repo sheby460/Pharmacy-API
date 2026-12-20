@@ -8,6 +8,7 @@ use App\Http\Requests\Role\StoreRoleRequest;
 use App\Http\Requests\Role\UpdateRoleRequest;
 use App\Http\Resources\Permission\PermissionResource;
 use App\Http\Resources\Role\RoleResource;
+use App\Services\Audit\AuditLogWriter;
 use Illuminate\Http\JsonResponse;
 use Spatie\Permission\Models\Permission;
 use Spatie\Permission\Models\Role;
@@ -133,10 +134,24 @@ class RoleController extends Controller
         ]);
     }
 
-    public function assignPermission(AssignRolePermissionsRequest $request, Role $role): JsonResponse {
+    public function assignPermission(
+        AssignRolePermissionsRequest $request,
+        Role $role,
+        AuditLogWriter $auditLogWriter,
+    ): JsonResponse {
         abort_unless($role->guard_name === 'web', 404);
 
+        $previousPermissions = $role->permissions()->orderBy('name')->pluck('name')->all();
         $role->syncPermissions($request->validated('permissions'));
+        $currentPermissions = $role->permissions()->orderBy('name')->pluck('name')->all();
+        if ($previousPermissions !== $currentPermissions) {
+            $auditLogWriter->record(
+                $role,
+                'permissions_updated',
+                ['permissions' => $previousPermissions],
+                ['permissions' => $currentPermissions],
+            );
+        }
          
         return response()->json([
             'status' => true,

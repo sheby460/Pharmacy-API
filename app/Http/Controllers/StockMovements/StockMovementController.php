@@ -9,6 +9,7 @@ use App\Http\Resources\StockMovement\StockMovementsResource;
 use App\Services\Inventory\StockMovementQueryService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class StockMovementController extends Controller
 {

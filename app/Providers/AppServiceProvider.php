@@ -1,6 +1,19 @@
 <?php
 
 namespace App\Providers;
+use App\Models\Category;
+use App\Models\Customer;
+use App\Models\Drug;
+use App\Models\DrugBatch;
+use App\Models\Purchase;
+use App\Models\Sale;
+use App\Models\SaleItem;
+use App\Models\SaleReturn;
+use App\Models\SaleReturnItem;
+use App\Models\Supplier;
+use App\Models\SubCategory;
+use App\Models\User;
+use App\Observers\AuditObserver;
 use App\Repositories\User\UserRepository;
 use App\Repositories\User\UserRepositoryInterface;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -26,6 +39,27 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        foreach ([
+            Category::class,
+            Customer::class,
+            Drug::class,
+            DrugBatch::class,
+            Purchase::class,
+            Sale::class,
+            SaleItem::class,
+            \App\Models\SalePayment::class,
+            SaleReturn::class,
+            SaleReturnItem::class,
+            Supplier::class,
+            SubCategory::class,
+            User::class,
+            \App\Models\PurchaseItem::class,
+            \App\Models\StockMovement::class,
+            \Spatie\Permission\Models\Role::class,
+        ] as $model) {
+            $model::observe(AuditObserver::class);
+        }
+
         RateLimiter::for('login', function (Request $request) {
             $username = strtolower(
                 trim((string) $request->input('username'))

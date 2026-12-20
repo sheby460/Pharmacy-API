@@ -1,19 +1,22 @@
 <?php
 
-use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\Auth\AuthController;
-use App\Http\Controllers\User\UserController;
-use App\Http\Controllers\Supplier\SupplierController;
-use App\Http\Controllers\Customer\CustomerController;
+use App\Http\Controllers\Audit\AuditLogController;
 use App\Http\Controllers\Category\CategoryController;
-use App\Http\Controllers\SubCategory\SubCategoryController;
-use App\Http\Controllers\Drugs\DrugsController;
+use App\Http\Controllers\Customer\CustomerController;
+use App\Http\Controllers\Dashboard\DashboardController;
 use App\Http\Controllers\DrugBatches\DrugBatchController;
-use App\Http\Controllers\StockMovements\StockMovementController;
+use App\Http\Controllers\Drugs\DrugsController;
 use App\Http\Controllers\Purchase\PurchaseController;
 use App\Http\Controllers\Role\RoleController;
+use App\Http\Controllers\Reports\ReportController;
 use App\Http\Controllers\Sales\SaleController;
 use App\Http\Controllers\Sales\SaleReturnController;
+use App\Http\Controllers\StockMovements\StockMovementController;
+use App\Http\Controllers\SubCategory\SubCategoryController;
+use App\Http\Controllers\Supplier\SupplierController;
+use App\Http\Controllers\User\UserController;
+use Illuminate\Support\Facades\Route;
 
 // ─────────────────────────────────────────────
 // Public Auth Routes
@@ -26,6 +29,13 @@ Route::prefix('auth')->group(function () {
 // Protected Routes (require auth:sanctum)
 // ─────────────────────────────────────────────
 Route::middleware('auth:sanctum')->group(function () {
+
+    Route::get('/dashboard', [DashboardController::class, 'show'])
+        ->middleware('permission:reports.view');
+    Route::get('/reports', [ReportController::class, 'index'])->middleware('permission:reports.view');
+    Route::get('/reports/data', [ReportController::class, 'data'])->middleware('permission:reports.export');
+    Route::get('/reports/export', [ReportController::class, 'export'])->middleware('permission:reports.export');
+    Route::get('/audit-logs', [AuditLogController::class, 'index'])->middleware('permission:audit-logs.view');
 
     // Auth
     Route::prefix('auth')->group(function () {
@@ -92,7 +102,6 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/drug-batches/{id}', [DrugBatchController::class, 'show'])->middleware('permission:drug-batches.view');
     Route::get('/drug-batches/drugs/{drugId}/batches', [DrugBatchController::class, 'byDrug'])->middleware('permission:drug-batches.view');
 
-
     // Stock Movements
     Route::get('/stock-movements', [StockMovementController::class, 'index'])->middleware('permission:inventory.view-movements');
     // Keep the REST collection endpoint and the explicit adjustment endpoint
@@ -122,7 +131,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/sale-returns/{id}', [SaleReturnController::class, 'show'])->whereNumber('id')->middleware('permission:sales.view');
     Route::post('/sale-returns/{id}/confirm-refund', [SaleReturnController::class, 'confirmRefund'])->whereNumber('id')->middleware('permission:sales.process-returns');
     Route::post('/sale-returns/{returnId}/items/{itemId}/approve-restock',
-    [SaleReturnController::class, 'approveRestock'])->middleware('permission:sales.approve-return-restock');
+        [SaleReturnController::class, 'approveRestock'])->middleware('permission:sales.approve-return-restock');
     Route::post('/sale-returns/{returnId}/items/{itemId}/reject-restock',
-    [SaleReturnController::class, 'rejectRestock'])->middleware('permission:sales.approve-return-restock');
+        [SaleReturnController::class, 'rejectRestock'])->middleware('permission:sales.approve-return-restock');
 });

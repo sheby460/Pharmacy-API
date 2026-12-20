@@ -8,7 +8,6 @@ use App\Models\DrugBatch;
 use App\Models\Purchase;
 use App\Models\User;
 use App\Services\Inventory\InventoryService;
-use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -17,57 +16,6 @@ class PurchaseService
     public function __construct(
         protected InventoryService $inventoryService
     ) {}
-
-    /**
-     * Get paginated purchases.
-     */
-    public function paginate(
-        int $perPage = 15,
-        ?string $search = null,
-        ?string $status = null
-    ): LengthAwarePaginator {
-        $perPage = min(max($perPage, 1), 100);
-        $normalizedSearch = trim((string) $search);
-
-        return Purchase::query()
-            ->with([
-                'supplier',
-                'createdBy',
-                'receivedBy',
-                'cancelledBy',
-            ])
-            ->when($normalizedSearch !== '', function ($query) use ($normalizedSearch) {
-                $searchValue = "%{$normalizedSearch}%";
-
-                $query->where(function ($innerQuery) use ($searchValue) {
-                    $innerQuery
-                        ->where('invoice_number', 'like', $searchValue)
-                        ->orWhereHas('supplier', function ($supplierQuery) use ($searchValue) {
-                            $supplierQuery->where(
-                                'supplier_name',
-                                'like',
-                                $searchValue
-                            );
-                        });
-                });
-            })
-            ->when(
-                $status !== null && $status !== '',
-                fn ($query) => $query->where('status', $status)
-            )
-            ->latest('id')
-            ->paginate($perPage);
-    }
-
-    /**
-     * Get one purchase with its related records.
-     */
-    public function findById(int $id): Purchase
-    {
-        return Purchase::query()
-            ->with($this->purchaseRelations())
-            ->findOrFail($id);
-    }
 
     /**
      * Create a purchase draft.
@@ -171,54 +119,54 @@ class PurchaseService
                     ->lockForUpdate()
                     ->first();
 
-              if ($drugBatch) {
-    if (
-        $drugBatch->expiry_date->toDateString()
-        !== $item->expiry_date->toDateString()
-    ) {
-        throw ValidationException::withMessages([
-            'items' => [
-                "Batch {$item->batch_number} has a different expiry date.",
-            ],
-        ]);
-    }
+                if ($drugBatch) {
+                    if (
+                        $drugBatch->expiry_date->toDateString()
+                        !== $item->expiry_date->toDateString()
+                    ) {
+                        throw ValidationException::withMessages([
+                            'items' => [
+                                "Batch {$item->batch_number} has a different expiry date.",
+                            ],
+                        ]);
+                    }
 
-    if ((int) $drugBatch->supplier_id !== (int) $purchase->supplier_id) {
-        throw ValidationException::withMessages([
-            'items' => [
-                "Batch {$item->batch_number} belongs to a different supplier. "
-                . 'The batch supplier must be reconciled before receiving.',
-            ],
-        ]);
-    }
+                    if ((int) $drugBatch->supplier_id !== (int) $purchase->supplier_id) {
+                        throw ValidationException::withMessages([
+                            'items' => [
+                                "Batch {$item->batch_number} belongs to a different supplier. "
+                                .'The batch supplier must be reconciled before receiving.',
+                            ],
+                        ]);
+                    }
 
-    if (
-        abs(
-            (float) $drugBatch->purchase_price
-            - (float) $item->purchase_price
-        ) > 0.009
-    ) {
-        throw ValidationException::withMessages([
-            'items' => [
-                "Batch {$item->batch_number} has a different purchase price. "
-                . 'Receiving was rejected to protect batch cost integrity.',
-            ],
-        ]);
-    }
+                    if (
+                        abs(
+                            (float) $drugBatch->purchase_price
+                            - (float) $item->purchase_price
+                        ) > 0.009
+                    ) {
+                        throw ValidationException::withMessages([
+                            'items' => [
+                                "Batch {$item->batch_number} has a different purchase price. "
+                                .'Receiving was rejected to protect batch cost integrity.',
+                            ],
+                        ]);
+                    }
 
-    if (
-        abs(
-            (float) $drugBatch->selling_price
-            - (float) $item->selling_price
-        ) > 0.009
-    ) {
-        throw ValidationException::withMessages([
-            'items' => [
-                "Batch {$item->batch_number} has a different selling price. "
-                . 'Resolve the batch pricing before receiving.',
-            ],
-        ]);
-    }
+                    if (
+                        abs(
+                            (float) $drugBatch->selling_price
+                            - (float) $item->selling_price
+                        ) > 0.009
+                    ) {
+                        throw ValidationException::withMessages([
+                            'items' => [
+                                "Batch {$item->batch_number} has a different selling price. "
+                                .'Resolve the batch pricing before receiving.',
+                            ],
+                        ]);
+                    }
                 } else {
                     $drugBatch = DrugBatch::query()->create([
                         'drug_id' => $item->drug_id,
@@ -326,7 +274,7 @@ class PurchaseService
             foreach ($items as $item) {
                 $quantity = (int) $item->quantity_received;
 
-                if (!$item->drug_batch_id || $quantity <= 0) {
+                if (! $item->drug_batch_id || $quantity <= 0) {
                     throw ValidationException::withMessages([
                         'items' => [
                             "Purchase item {$item->id} has an invalid batch or quantity.",
@@ -389,18 +337,8 @@ class PurchaseService
         }, 3);
     }
 
-    /**
-     * Relationships needed in purchase API responses.
-     */
     private function purchaseRelations(): array
     {
-        return [
-            'supplier',
-            'createdBy',
-            'receivedBy',
-            'cancelledBy',
-            'items.drug',
-            'items.drugBatch',
-        ];
+        return ['supplier', 'createdBy', 'receivedBy', 'cancelledBy', 'items.drug', 'items.drugBatch'];
     }
 }

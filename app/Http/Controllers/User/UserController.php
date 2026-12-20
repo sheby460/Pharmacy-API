@@ -9,6 +9,7 @@ use App\Http\Requests\User\UpdateUserRequest;
 use App\Http\Requests\User\UpdateUserStatusRequest;
 use App\Http\Resources\User\UserResource;
 use App\Models\User;
+use App\Services\Audit\AuditLogWriter;
 use Illuminate\Http\Request;
 
 class UserController extends Controller
@@ -179,8 +180,22 @@ class UserController extends Controller
             'status_code' => 200,
         ]);
     }
-    public function assignRole(AssignRoleRequest $request, User $user){
+    public function assignRole(
+        AssignRoleRequest $request,
+        User $user,
+        AuditLogWriter $auditLogWriter,
+    ) {
+        $previousRoles = $user->roles()->orderBy('name')->pluck('name')->all();
         $user->syncRoles($request->validated('roles'));
+        $currentRoles = $user->roles()->orderBy('name')->pluck('name')->all();
+        if ($previousRoles !== $currentRoles) {
+            $auditLogWriter->record(
+                $user,
+                'roles_updated',
+                ['roles' => $previousRoles],
+                ['roles' => $currentRoles],
+            );
+        }
 
         $user->load([
             'roles.permissions',

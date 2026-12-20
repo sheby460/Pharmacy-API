@@ -85,7 +85,7 @@ class StockMovementsResource
                             $this->createdBy->id,
 
                         'name' =>
-                            $this->createdBy->name,
+                            trim($this->createdBy->fname . ' ' . $this->createdBy->lname),
                     ]
                 ),
 

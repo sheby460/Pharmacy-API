@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Purchase\PurchaseRequest;
 use App\Http\Resources\Purchase\PurchaseResource;
 use App\Models\Purchase;
+use App\Services\Purchase\PurchaseQueryService;
 use App\Services\Purchase\PurchaseService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -13,7 +14,8 @@ use Illuminate\Http\Request;
 class PurchaseController extends Controller
 {
     public function __construct(
-        protected PurchaseService $purchaseService
+        protected PurchaseService $purchaseService,
+        protected PurchaseQueryService $purchaseQueryService,
     ) {}
 
     public function index(Request $request): JsonResponse
@@ -28,7 +30,7 @@ class PurchaseController extends Controller
             ],
         ]);
 
-        $purchases = $this->purchaseService->paginate(
+        $purchases = $this->purchaseQueryService->paginate(
             perPage: (int) ($validated['per_page'] ?? 15),
             search: $validated['search'] ?? null,
             status: $validated['status'] ?? null,
@@ -67,7 +69,7 @@ class PurchaseController extends Controller
         Purchase $purchase,
         Request $request
     ): JsonResponse {
-        $purchase = $this->purchaseService->findById($purchase->id);
+        $purchase = $this->purchaseQueryService->findById($purchase->id);
 
         return response()->json([
             'success' => true,

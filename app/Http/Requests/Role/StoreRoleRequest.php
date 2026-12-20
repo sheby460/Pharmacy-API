@@ -20,8 +20,7 @@ class StoreRoleRequest extends FormRequest
                 'string',
                 'max:255',
                 'alpha_dash',
-                Rule::unique('roles', 'name')
-                    ->where('guard_name', 'web'),
+                Rule::unique('roles', 'name')->where('guard_name', 'web'),
             ],
         ];
     }
