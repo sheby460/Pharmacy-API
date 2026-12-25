@@ -23,7 +23,11 @@ class UserResource extends JsonResource
             'gender' => $this->gender,
             'phone' => $this->phone,
             'email' => $this->email,
-            
+            'stores' => $this->stores->map(fn ($store) => [
+                'id' => $store->id,
+                'name' => $store->name,
+                'code' => $store->code,
+            ])->values()->all(),
         ];
     }
 }

@@ -6,10 +6,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Concerns\BelongsToStore;
 
 class Drug extends Model
 {
     use SoftDeletes;
+    use BelongsToStore;
 
     protected $fillable = [
         'drug_code',

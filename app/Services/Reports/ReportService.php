@@ -7,6 +7,7 @@ use App\Models\Purchase;
 use App\Models\Sale;
 use App\Models\SaleReturn;
 use App\Models\StockMovement;
+use App\Support\StoreContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 
@@ -52,7 +53,9 @@ class ReportService
                 'low_stock_drugs' => DB::table('drugs')
                     ->leftJoin('drug_batches', function ($join): void {
                         $join->on('drugs.id', '=', 'drug_batches.drug_id')->whereDate('drug_batches.expiry_date', '>=', today());
+                        $join->where('drug_batches.store_id', app(StoreContext::class)->id());
                     })
+                    ->where('drugs.store_id', app(StoreContext::class)->id())
                     ->where('drugs.is_active', true)->whereNull('drugs.deleted_at')
                     ->groupBy('drugs.id', 'drugs.drug_name', 'drugs.reorder_level')
                     ->havingRaw('COALESCE(SUM(drug_batches.quantity_available), 0) <= drugs.reorder_level')

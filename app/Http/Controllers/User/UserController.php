@@ -89,8 +89,9 @@ class UserController extends Controller
         ], 201);
     }
 
-    public function show(User $user)
+    public function show(int $user)
     {
+        $user = User::query()->findOrFail($user);
         $user->load([
             'roles.permissions',
         ]);
@@ -107,8 +108,9 @@ class UserController extends Controller
 
     public function update(
         UpdateUserRequest $request,
-        User $user
+        int $user
     ) {
+        $user = User::query()->findOrFail($user);
         $user->update(
             $request->validated()
         );
@@ -127,8 +129,9 @@ class UserController extends Controller
         ]);
     }
 
-    public function destroy(User $user)
+    public function destroy(int $user)
     {
+        $user = User::query()->findOrFail($user);
         if ($user->id === auth()->id()) {
             return response()->json([
                 'status' => false,
@@ -150,8 +153,9 @@ class UserController extends Controller
 
     public function updateStatus(
         UpdateUserStatusRequest $request,
-        User $user
+        int $user
     ) {
+        $user = User::query()->findOrFail($user);
         if ($user->id === auth()->id()) {
             return response()->json([
                 'status' => false,
@@ -166,6 +170,10 @@ class UserController extends Controller
                 'is_active'
             ),
         ]);
+
+        if (! $user->is_active) {
+            $user->tokens()->delete();
+        }
 
         $user->load([
             'roles.permissions',
@@ -182,9 +190,10 @@ class UserController extends Controller
     }
     public function assignRole(
         AssignRoleRequest $request,
-        User $user,
+        int $user,
         AuditLogWriter $auditLogWriter,
     ) {
+        $user = User::query()->findOrFail($user);
         $previousRoles = $user->roles()->orderBy('name')->pluck('name')->all();
         $user->syncRoles($request->validated('roles'));
         $currentRoles = $user->roles()->orderBy('name')->pluck('name')->all();

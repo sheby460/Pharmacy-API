@@ -5,9 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Concerns\BelongsToStore;
 
 class SaleReturn extends Model
 {
+    use BelongsToStore;
+
     protected $fillable = [
         'return_number',
         'sale_id',

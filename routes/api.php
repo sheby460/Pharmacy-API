@@ -16,6 +16,7 @@ use App\Http\Controllers\StockMovements\StockMovementController;
 use App\Http\Controllers\SubCategory\SubCategoryController;
 use App\Http\Controllers\Supplier\SupplierController;
 use App\Http\Controllers\User\UserController;
+use App\Http\Controllers\Store\StoreController;
 use Illuminate\Support\Facades\Route;
 
 // ─────────────────────────────────────────────
@@ -25,10 +26,17 @@ Route::prefix('auth')->group(function () {
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
 });
 
+Route::middleware('auth:sanctum')->get('/stores', [StoreController::class, 'index']);
+Route::middleware(['auth:sanctum', 'active', 'permission:stores.manage'])->group(function () {
+    Route::post('/stores', [StoreController::class, 'store']);
+    Route::post('/stores/{store}/users/{user}', [StoreController::class, 'assignUser']);
+    Route::delete('/stores/{store}/users/{user}', [StoreController::class, 'removeUser']);
+});
+
 // ─────────────────────────────────────────────
 // Protected Routes (require auth:sanctum)
 // ─────────────────────────────────────────────
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'active', 'store'])->group(function () {
 
     Route::get('/dashboard', [DashboardController::class, 'show'])
         ->middleware('permission:reports.view');

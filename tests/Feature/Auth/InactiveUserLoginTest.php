@@ -45,8 +45,20 @@ class InactiveUserLoginTest extends TestCase
             ->assertJsonPath('status', true)
             ->assertJsonStructure([
                 'data' => ['user', 'token', 'token_type'],
-            ]);
+            ])
+            ->assertJsonPath('data.user.stores.0.code', 'MAIN');
 
         $this->assertDatabaseCount('personal_access_tokens', 1);
+    }
+
+    public function test_inactive_user_cannot_use_an_existing_api_token(): void
+    {
+        $user = User::factory()->create(['is_active' => true]);
+        $token = $user->createToken('test-device')->plainTextToken;
+        $user->update(['is_active' => false]);
+
+        $this->withToken($token)
+            ->getJson('/api/auth/me')
+            ->assertForbidden();
     }
 }

@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Observers\AuditObserver;
 use App\Repositories\User\UserRepository;
 use App\Repositories\User\UserRepositoryInterface;
+use App\Support\StoreContext;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
@@ -28,6 +29,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
+        $this->app->scoped(StoreContext::class);
+
         $this->app->bind(
             UserRepositoryInterface::class,
             UserRepository::class

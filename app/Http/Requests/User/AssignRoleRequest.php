@@ -14,7 +14,7 @@ class AssignRoleRequest extends FormRequest
 
     public function rules(): array
     {
-        return [
+        $rules = [
             'roles' => [
                 'required',
                 'array',
@@ -33,6 +33,12 @@ class AssignRoleRequest extends FormRequest
                     ),
             ],
         ];
+
+            if (! $this->user()?->hasRole('super-admin')) {
+                $rules['roles.*'][] = Rule::notIn(['super-admin']);
+            }
+
+            return $rules;
     }
 
     public function messages(): array

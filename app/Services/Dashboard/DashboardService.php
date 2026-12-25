@@ -7,6 +7,8 @@ use App\Models\Drug;
 use App\Models\DrugBatch;
 use App\Models\Purchase;
 use App\Models\Sale;
+use App\Models\Customer;
+use App\Support\StoreContext;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -52,7 +54,7 @@ class DashboardService
                         ])
                         ->sum('total'),
                 ],
-                'customers_count' => DB::table('customers')->count(),
+                'customers_count' => Customer::query()->count(),
                 'active_drugs_count' => Drug::query()
                     ->where('is_active', true)
                     ->count(),
@@ -154,6 +156,8 @@ class DashboardService
     {
         return (int) DB::table('drug_batches')
             ->join('drugs', 'drugs.id', '=', 'drug_batches.drug_id')
+            ->where('drug_batches.store_id', app(StoreContext::class)->id())
+            ->where('drugs.store_id', app(StoreContext::class)->id())
             ->where('drugs.is_active', true)
             ->whereNull('drugs.deleted_at')
             ->whereDate('drug_batches.expiry_date', '>=', $today)
@@ -166,6 +170,7 @@ class DashboardService
             ->select('drug_id')
             ->selectRaw('SUM(quantity_available) as stock_on_hand')
             ->whereDate('expiry_date', '>=', $today)
+            ->where('store_id', app(StoreContext::class)->id())
             ->groupBy('drug_id');
 
         return DB::table('drugs')
@@ -173,6 +178,7 @@ class DashboardService
                 $join->on('drugs.id', '=', 'batch_stock.drug_id');
             })
             ->where('drugs.is_active', true)
+            ->where('drugs.store_id', app(StoreContext::class)->id())
             ->whereNull('drugs.deleted_at')
             ->whereRaw('COALESCE(batch_stock.stock_on_hand, 0) <= drugs.reorder_level')
             ->select([

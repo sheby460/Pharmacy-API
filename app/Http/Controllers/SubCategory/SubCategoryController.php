@@ -49,8 +49,9 @@ class SubCategoryController extends Controller
          ], 201);
     }
 
- public function show(SubCategory $subCategory): JsonResponse 
+ public function show(int $subCategory): JsonResponse
     {
+     $subCategory = SubCategory::query()->findOrFail($subCategory);
         return response()->json([
             'success' => true,
             'message' => 'SubCategory retrieved successfully.',

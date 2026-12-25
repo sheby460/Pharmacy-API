@@ -6,9 +6,12 @@ use App\Enums\SaleStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use App\Models\Concerns\BelongsToStore;
 
 class Sale extends Model
 {
+    use BelongsToStore;
+
     protected $fillable = [
         'invoice_number',
         'customer_id',

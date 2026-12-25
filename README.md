@@ -1,3 +1,21 @@
+## Pharmacy Multi-Store Setup
+
+### Upgrade
+
+Back up the database, then deploy and run `php artisan migrate --force`. The multi-store migration creates a `Main Store`, assigns all existing records and users to it, and grants the existing `super-admin` role the `stores.manage` permission. Existing data has no historical branch information, so it is intentionally kept together in Main Store. Do not roll back this migration after creating branch data; restore from a verified backup instead.
+
+### Store Access
+
+Authenticated users are assigned one or more stores. The UI store selector sends the selected store as `X-Store-Id` on API requests. A request may omit that header only when the user has exactly one active store. Requests for an unassigned store are rejected. Store-owned records, relationships, dashboard totals, reports, audit logs, and inventory are scoped server-side.
+
+Users with the `stores.manage` permission can create stores and assign existing staff through the Stores screen. New staff are assigned to the currently selected store. Store membership is separate from application roles: roles determine permitted actions and store membership determines which branch data those actions can access.
+
+### Deployment Settings
+
+Set `CORS_ALLOWED_ORIGINS` to a comma-separated list of exact frontend origins (scheme and host, with an optional port and no path). The local default is for Vite development only. Set a unique `APP_KEY`, `APP_DEBUG=false`, database credentials, and the production `SANCTUM_EXPIRATION` in the deployment environment. Never reuse values from `.env.example` as credentials.
+
+The frontend requires `VITE_API_BASE_URL` to point to the API's `/api` base URL. Run `php artisan test` in `Pharmacy-API`, and `npm run lint` plus `npm run build` in `Pharmacy_UI` before release.
+
 <p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
 
 <p align="center">

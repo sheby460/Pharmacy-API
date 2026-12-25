@@ -4,8 +4,6 @@ namespace App\Services\Sales;
 
 use App\Enums\SaleStatus;
 use App\Models\Sale;
-use Carbon\Carbon;
-use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
@@ -22,6 +20,10 @@ class SaleQueryService
         'invoice_number',
         'status',
     ];
+
+    public function __construct(
+        private readonly SaleDateRangeFilter $dateRangeFilter,
+    ) {}
 
     /**
      * Retrieve paginated sales using validated filters.
@@ -46,7 +48,7 @@ class SaleQueryService
         $this->applySearchFilter($query, $filters);
         $this->applyStatusFilter($query, $filters);
         $this->applyCustomerFilter($query, $filters);
-        $this->applyDateFilters($query, $filters);
+        $this->dateRangeFilter->apply($query, $filters);
         $this->applySorting($query, $filters);
 
         return $query
@@ -204,80 +206,6 @@ class SaleQueryService
         }
 
         $query->where('customer_id', $validatedCustomerId);
-    }
-
-    /**
-     * Filter by inclusive calendar dates.
-     *
-     * Uses a start-inclusive, end-exclusive range on created_at so the
-     * database can make better use of an index on that column.
-     *
-     * @param array<string, mixed> $filters
-     */
-    private function applyDateFilters(
-        Builder $query,
-        array $filters,
-    ): void {
-        $dateFrom = $this->parseDateFilter(
-            $filters['date_from'] ?? null,
-            'date_from',
-        );
-
-        $dateTo = $this->parseDateFilter(
-            $filters['date_to'] ?? null,
-            'date_to',
-        );
-
-        if ($dateFrom !== null) {
-            $query->where(
-                'created_at',
-                '>=',
-                $dateFrom->startOfDay()->toDateTimeString(),
-            );
-        }
-
-        if ($dateTo !== null) {
-            $query->where(
-                'created_at',
-                '<',
-                $dateTo->addDay()->startOfDay()->toDateTimeString(),
-            );
-        }
-    }
-
-    /**
-     * Parse a strict YYYY-MM-DD date.
-     */
-    private function parseDateFilter(
-        mixed $value,
-        string $field,
-    ): ?Carbon {
-        if ($value === null || $value === '') {
-            return null;
-        }
-
-        if (! is_string($value)) {
-            throw ValidationException::withMessages([
-                $field => ['The date must use the YYYY-MM-DD format.'],
-            ]);
-        }
-
-        try {
-            $date = Carbon::createFromFormat('!Y-m-d', $value);
-        } catch (InvalidFormatException) {
-            $date = false;
-        }
-
-        if (
-            $date === false
-            || $date->format('Y-m-d') !== $value
-        ) {
-            throw ValidationException::withMessages([
-                $field => ['The date must be a valid date in YYYY-MM-DD format.'],
-            ]);
-        }
-
-        return $date;
     }
 
     /**

@@ -23,6 +23,15 @@ class UserResource extends JsonResource
 
             'is_active' => (bool) $this->is_active,
 
+            'stores' => $this->whenLoaded(
+                'stores',
+                fn () => $this->stores->map(fn ($store) => [
+                    'id' => $store->id,
+                    'name' => $store->name,
+                    'code' => $store->code,
+                ])->values()->all()
+            ),
+
             'roles' => $this->whenLoaded(
                 'roles',
                 fn () => $this->roles

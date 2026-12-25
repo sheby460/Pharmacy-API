@@ -3,6 +3,9 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Routing\Middleware\SubstituteBindings;
+use App\Http\Middleware\EnsureUserIsActive;
+use App\Http\Middleware\RequireActiveStore;
 
 // Spatie Permission Middleware
 use Spatie\Permission\Middleware\PermissionMiddleware;
@@ -19,6 +22,15 @@ return Application::configure(basePath: dirname(__DIR__))
 
     ->withMiddleware(function (Middleware $middleware): void {
 
+        $middleware->prependToPriorityList(
+            before: SubstituteBindings::class,
+            prepend: EnsureUserIsActive::class,
+        );
+        $middleware->prependToPriorityList(
+            before: SubstituteBindings::class,
+            prepend: RequireActiveStore::class,
+        );
+
         /*
         |--------------------------------------------------------------------------
         | Middleware Aliases
@@ -26,6 +38,8 @@ return Application::configure(basePath: dirname(__DIR__))
         */
 
         $middleware->alias([
+            'active' => EnsureUserIsActive::class,
+            'store' => RequireActiveStore::class,
             'role' => RoleMiddleware::class,
 
             'permission' => PermissionMiddleware::class,

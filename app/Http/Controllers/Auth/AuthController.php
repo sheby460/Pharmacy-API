@@ -19,6 +19,7 @@ class AuthController extends Controller
     {
         $user = $request->user()->load([
             'roles.permissions',
+            'stores',
         ]);
 
         return response()->json([
